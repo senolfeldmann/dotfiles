@@ -123,4 +123,9 @@ section "Runtimes (mise)"
 section "Tweaks"
 "$SCRIPT_DIR/tweaks/_run.sh"
 
+# Last, so a private step that fails on purpose (e.g. one not yet ported to
+# this OS) cannot keep the public steps from running.
+section "Extra repo setup"
+"$SCRIPT_DIR/setup-extra-repos.sh"
+
 section "Done"

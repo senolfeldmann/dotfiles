@@ -26,7 +26,9 @@ target_dir() {
     config) echo "$HOME/.config" ;;
     # Claude Code config; sources may live in a private repo (see EXTRA_REPO_DIRS)
     claude) echo "$HOME/.claude" ;;
-    # Codex CLI config (config.toml, global AGENTS.md); sources in the private repo
+    # Codex CLI (global AGENTS.md, hooks.json); sources in the private repo.
+    # config.toml is a regular file, merged from codex/config.overrides.toml by
+    # ~/agents/tools/setup
     codex)  echo "$HOME/.codex" ;;
     # Agent-Skills-standard shared location (~/.agents/skills), read by Codex
     # and other AGENTS.md-standard harnesses; sources in the private repo

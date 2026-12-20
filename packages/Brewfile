@@ -47,7 +47,6 @@ cask "chatgpt" if OS.mac?
 cask "claude" if OS.mac?
 cask "codex" if OS.mac?
 cask "handy" if OS.mac?
-cask "lm-studio" if OS.mac?
 cask "opencode-desktop" if OS.mac?
 # Native menubar app with autostart and auto-update; conflicts with the
 # CLI-only `ollama` formula, pick one. On Linux, Ollama comes from the
