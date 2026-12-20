@@ -33,31 +33,19 @@ case "$(uname -s)" in
   *)      OS_NAME="" ;;
 esac
 
-# Temp paths, removed on every exit, also after an interrupt.
+# Temp paths, removed on every exit.
 CLEANUP_PATHS=()
 cleanup() {
   local p
   for p in ${CLEANUP_PATHS[@]+"${CLEANUP_PATHS[@]}"}; do rm -rf "$p"; done
 }
 trap cleanup EXIT
-trap 'exit 130' INT
 
 # On Windows, `ln -s` silently COPIES when it cannot make a native symlink; a
 # copy looks right and never syncs. winsymlinks:nativestrict makes it create a
-# real NTFS symlink or fail.
-check_windows_home() {
-  # -ef compares the folder, not the spelling.
-  if [[ ! "$HOME" -ef "$(cygpath -u "$USERPROFILE")" ]]; then
-    die "HOME is $(cygpath -w "$HOME"), but the Windows profile is $USERPROFILE." \
-        "Nothing was changed. The variable HOME sets it, else HOMEDRIVE and HOMEPATH do:" \
-        "unset HOME or make them the profile, then re-run."
-  fi
-  export MSYS="${MSYS:+$MSYS }winsymlinks:nativestrict"
-}
-
-# Whether symlinks are allowed is tried out in $HOME, because the links go to
-# that volume.
+# real NTFS symlink or fail, which is tried out here before anything changes.
 check_windows_symlinks() {
+  export MSYS="${MSYS:+$MSYS }winsymlinks:nativestrict"
   local probe
   probe="$(mktemp -d "$HOME/.dotfiles-link-probe.XXXXXX")"
   CLEANUP_PATHS+=("$probe")
@@ -288,7 +276,6 @@ link_main() {
   if (( $# > 3 )) || [[ "${3:---check}" != "--check" ]]; then die "Usage: $(basename "$0") [--check]"; fi
   # A session worktree is deleted after its merge, and every link into it dies.
   [[ ! -f "$2/.git" ]] || die "$2 is a git worktree; run the linker of the real clone."
-  if [[ "$OS_NAME" == "windows" ]]; then check_windows_home; fi
   build_plan "$2"
   preflight
   if (( $# == 3 )); then

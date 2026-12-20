@@ -286,7 +286,7 @@ It runs the same two linkers as `apply.sh` under Git Bash, so there is one targe
 - They walk `file-links.windows/` and `dir-links.windows/` in those repos besides the common trees.
 - They add `winsymlinks:nativestrict` to `MSYS`, so `ln -s` makes a real NTFS symlink or fails. Without it, Git Bash silently copies the file, and a copy never syncs.
 - A directory entry that is itself a symlink in the repo is linked to what it points to. A link to the symlink would be of the file type, and only Git Bash can open a directory through that.
-- They also check up front that `$HOME` is the Windows profile and that a native symlink can be created.
+- They also check up front that a native symlink can be created.
 
 Prerequisites: `~/agents` and `~/dotfiles-private` cloned (with `git clone -c core.symlinks=true`, because Git for Windows otherwise checks symlinks out as text files), PowerShell 7, Git for Windows or scoop's `git` (Git Bash is located through `git --exec-path`, never the `bash` on PATH, which is usually WSL's), native symlinks (Developer Mode on, or an elevated shell), and `python3` and Go on PATH (the hooks call `python3` by that name).
 

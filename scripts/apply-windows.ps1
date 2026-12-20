@@ -23,8 +23,6 @@
 # elevated shell); python3 and Go on PATH. Run from PowerShell 7:
 #   & ~/dotfiles/scripts/apply-windows.ps1
 $ErrorActionPreference = 'Stop'
-# Exit codes are checked by hand below; a profile may have turned this on.
-$PSNativeCommandUseErrorActionPreference = $false
 
 function Write-Section([string]$Name) {
     Write-Host ""
@@ -45,23 +43,8 @@ function Find-GitBash {
     return $bash
 }
 
-# The python3 that comes first on PATH must run: the hooks call it by that name.
-# On a machine without Python that is the Microsoft Store alias, which only
-# prints an advert and exits non-zero.
-function Find-Python {
-    $python = Get-Command python3 -CommandType Application -ErrorAction SilentlyContinue | Select-Object -First 1
-    if (-not $python) { throw "python3 not found on PATH. The agent hooks call it by that name; install a Python that provides it." }
-    $version = & $python.Source --version 2>&1
-    if ($LASTEXITCODE -ne 0 -or "$version" -notmatch '^Python 3\.') {
-        throw ("python3 on PATH is $($python.Source), and it does not run (Microsoft Store alias?). " +
-               "Install a Python that provides python3 and put it before that folder on PATH.")
-    }
-    return $python.Source
-}
-
 $linkDir = Join-Path $PSScriptRoot 'link'
 $bash = Find-GitBash
-$python = Find-Python
 $agentsSetup = Join-Path $env:USERPROFILE 'agents\tools\setup'
 if (-not (Test-Path -LiteralPath $agentsSetup -PathType Leaf)) {
     throw "$agentsSetup not found. Clone the agents repo to $(Join-Path $env:USERPROFILE 'agents') (or pull it), then re-run."
@@ -80,7 +63,7 @@ try {
 }
 
 Write-Section "Agents framework setup"
-& $python $agentsSetup
+& python3 $agentsSetup  # by this name, because the hooks call it so
 if ($LASTEXITCODE -ne 0) { throw "The agents framework setup failed (exit $LASTEXITCODE); see its messages above." }
 
 Write-Section "Done"

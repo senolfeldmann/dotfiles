@@ -261,9 +261,6 @@ if [[ "$OS" != "windows" && "$(id -u)" != 0 ]]; then
 fi
 
 if [[ "$OS" == "windows" ]]; then
-  new_home "HOME is not the Windows profile"
-  mkdir "$H/other"
-  aborts "Windows profile" "USERPROFILE=$(cygpath -w "$H/other")"
   new_home "no right to create symlinks"
   mkdir "$H/shim"; printf '#!/bin/sh\nexit 1\n' > "$H/shim/ln"; chmod +x "$H/shim/ln"
   aborts "Developer Mode" "PATH=$H/shim:$PATH"
