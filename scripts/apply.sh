@@ -81,7 +81,7 @@ sudo -v
 section "Symlinks"
 # Two linkers: dirs first (structural takeovers of whole content
 # directories), then files (individual files in shared destinations).
-# See scripts/link/ for the precheck and the conflict rules they enforce.
+# See scripts/link/ for how they work and the conflict rules they enforce.
 DOTFILES_UNATTENDED=1 "$SCRIPT_DIR/link/link-dirs.sh"
 DOTFILES_UNATTENDED=1 "$SCRIPT_DIR/link/link-files.sh"
 

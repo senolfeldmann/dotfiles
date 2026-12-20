@@ -125,9 +125,9 @@ Two orthogonal splits inside `packages/`:
 - **`Brewfile` vs `Brewfile_extras`**: productivity baseline vs personal extras (entertainment, media tooling). Nothing secret about the second file; it is what I would *not* install on a pure work machine. `install-brew.sh` bundles both.
 - **`dnf.txt`/`apt.txt` vs `dnf-ui.txt`/`apt-ui.txt`**: terminal baseline vs desktop-only packages. The `-ui` lists (plus Flatpaks, Nerd Fonts and desktop tweaks) are skipped when `apply.sh` runs with `--no-ui`, so servers and minimal VMs stay lean.
 
-The two link trees mirror each other in shape but differ in what they symlink. `file-links/` is for single files in shared destinations (e.g. `.zshrc` in `$HOME` next to other dotfiles you do not own); `dir-links/` is for whole directories you take over completely (e.g. a `~/.config/<tool>/` directory where any file the tool drops should land in a tracked repo). Both are driven by the same shared target map (`scripts/link/_targets.sh`) and the same precheck that detects conflicts between them. The linkers also read `EXTRA_REPO_DIRS` in `scripts/link/_targets.sh`, so the same trees can be sourced from additional repos alongside this one. I use that for a private sibling repo (`~/dotfiles-private`, same `file-links`/`dir-links` layout) holding what does not belong in public: personal Claude Code config, machine-specific values like NAS share definitions. The split rule: this repo documents *interfaces* (variable names, layouts, guards), the private one holds *values*. A machine without the private repo simply links what it has - the linkers skip missing repos. See `scripts/link/`.
+The two link trees mirror each other in shape but differ in what they symlink. `file-links/` is for single files in shared destinations (e.g. `.zshrc` in `$HOME` next to other dotfiles you do not own); `dir-links/` is for whole directories you take over completely (e.g. a `~/.config/<tool>/` directory where any file the tool drops should land in a tracked repo). Both are driven by the same shared target map (`scripts/link/_targets.sh`) and the same preflight check that detects conflicts between them. The linkers also read `EXTRA_REPO_DIRS` in `scripts/link/_targets.sh`, so the same trees can be sourced from additional repos alongside this one. I use that for a private sibling repo (`~/dotfiles-private`, same `file-links`/`dir-links` layout) holding what does not belong in public: personal Claude Code config, machine-specific values like NAS share definitions. The split rule: this repo documents *interfaces* (variable names, layouts, guards), the private one holds *values*. A machine without the private repo simply links what it has - the linkers skip missing repos. See `scripts/link/`.
 
-Each tree additionally has OS-scoped siblings (`file-links.linux/`, `file-links.darwin/`, same for `dir-links`): content there is linked only when `uname` matches, so an OS-specific config (kitty on Linux, for example) never shows up as a meaningless symlink on the other OS. The linkers walk the common tree plus the matching OS tree per repo; the conflict precheck covers all trees active on the current OS, while the same destination in `.linux` and `.darwin` is deliberately legal (per-OS variants of one config).
+Each tree additionally has OS-scoped siblings (`file-links.linux/`, `file-links.darwin/`, same for `dir-links`; `.windows` under Git Bash on Windows): content there is linked only when `uname` matches, so an OS-specific config (kitty on Linux, for example) never shows up as a meaningless symlink on the other OS. The linkers walk the common tree plus the matching OS tree per repo; the conflict check covers all trees active on the current OS, while the same destination in `.linux` and `.darwin` is deliberately legal (per-OS variants of one config). On Windows the linkers walk only the repos in `WINDOWS_REPO_DIRS` (see [Windows](#windows)).
 
 ### Layer 5: One command updates everything
 
@@ -253,7 +253,7 @@ This requires your user password and modifies system-level user metadata, so it 
 ### What apply.sh does, in order
 
 1. **Sudo**: cache the user's sudo credentials with a single `sudo -v` so the rest of the run is silent on the password front
-2. **Symlinks**: `link/link-dirs.sh` then `link/link-files.sh`, both in unattended mode. Directory-level symlinks first (structural takeovers), then file-level symlinks. Both run a shared precheck that aborts if `file-links/` and `dir-links/` would target overlapping paths. Existing real files or directories at the destination get backed up to `.bak`, then symlinked.
+2. **Symlinks**: `link/link-dirs.sh` then `link/link-files.sh`, both in unattended mode. Directory-level symlinks first (structural takeovers), then file-level symlinks. Both first check the whole plan (overlapping or broken sources, unknown targets, blocked destinations) and abort without a change if anything is off. Links that are already right are left alone; an existing real file or directory gets backed up to a free name (`.bak`, `.bak.1`), then symlinked. At the end every link is verified. `link-files.sh --check` only verifies, `test-linkers.sh` tests the linkers in throwaway homes.
 3. **Fedora repos**: `setup-fedora-repos.sh` (skips on non-Fedora)
 4. **OS packages**: `install-dnf.sh`, `install-dnf-extras.sh`, `install-apt.sh` (each skips if its package manager isn't present; the `-ui` package lists are skipped under `--no-ui`)
 5. **Homebrew tool**: `setup-homebrew.sh` (installs Brew itself if missing)
@@ -271,6 +271,24 @@ The order follows tool dependencies: things that produce a tool come before thin
 `script(1)` ships in Fedora's `util-linux-script` package (listed in `packages/dnf.txt`); on macOS it is part of the BSD base.
 
 Each script is also runnable standalone: `./scripts/install-dnf.sh` syncs dnf packages, `./scripts/tweaks/kde.sh` re-applies KDE settings. Drop a new `*.sh` into `scripts/tweaks/` and it gets picked up by `_run.sh` automatically.
+
+### Windows
+
+Windows gets the agent and harness configuration, not the Unix shell environment; parity with `apply.sh` is not a goal. From PowerShell:
+
+```powershell
+& ~/dotfiles/scripts/apply-windows.ps1
+```
+
+It runs the same two linkers as `apply.sh` under Git Bash, so there is one target map for every OS, and then the agents framework setup (`~/agents/tools/setup`, idempotent, ends with its health check). It only ends with "Done" if all of that worked. On Windows the linkers differ in these ways:
+
+- They link only the repos in `WINDOWS_REPO_DIRS` (`scripts/link/_targets.sh`), currently `~/dotfiles-private`, and fail if none is there. This repo's common trees hold `.gitconfig`, zsh and tmux configs, which mean nothing on Windows.
+- They walk `file-links.windows/` and `dir-links.windows/` in those repos besides the common trees.
+- They add `winsymlinks:nativestrict` to `MSYS`, so `ln -s` makes a real NTFS symlink or fails. Without it, Git Bash silently copies the file, and a copy never syncs.
+- A directory entry that is itself a symlink in the repo is linked to what it points to. A link to the symlink would be of the file type, and only Git Bash can open a directory through that.
+- They also check up front that `$HOME` is the Windows profile and that a native symlink can be created.
+
+Prerequisites: `~/agents` and `~/dotfiles-private` cloned (with `git clone -c core.symlinks=true`, because Git for Windows otherwise checks symlinks out as text files), PowerShell 7, Git for Windows or scoop's `git` (Git Bash is located through `git --exec-path`, never the `bash` on PATH, which is usually WSL's), native symlinks (Developer Mode on, or an elevated shell), and `python3` and Go on PATH (the hooks call `python3` by that name).
 
 ### Tmux plugins
 After the first apply (and shell switch), in a tmux session:

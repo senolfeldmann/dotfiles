@@ -1,0 +1,2 @@
+# LF in every checkout, whatever core.autocrlf says (Git for Windows sets it to true)
+* text=auto eol=lf
