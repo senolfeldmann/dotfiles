@@ -173,6 +173,10 @@ export HISTSIZE=1000000000
 export SAVEHIST=$HISTSIZE
 setopt EXTENDED_HISTORY
 
+# Raise the soft open-file limit; the macOS default of 256 is too low for tools
+# that open many files at once (e.g. ffmpeg's concat protocol).
+ulimit -Sn 4096
+
 eval "$($(brew --prefix)/bin/mise activate zsh)"
 
 ### MANAGED BY RANCHER DESKTOP START (DO NOT EDIT)
