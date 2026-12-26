@@ -178,15 +178,15 @@ brew-auto-updates() {
   fi
 }
 
-# _agent_select_harness: choose the harness for one agent session. Codex is
-# selected by default; the choice is deliberately per invocation rather than
-# persisted as hidden global state.
+# _agent_select_harness: choose the harness for one agent session. Claude
+# Code is selected by default; the choice is deliberately per invocation
+# rather than persisted as hidden global state.
 _agent_select_harness() {
   emulate -L zsh
   setopt localoptions localtraps
 
-  local -a labels=("Codex (default)" "Claude Code")
-  local -a commands=(codex claude)
+  local -a labels=("Claude Code (default)" "Codex")
+  local -a commands=(claude codex)
   local selected=1
   local key suffix arrow
   local chosen=""
