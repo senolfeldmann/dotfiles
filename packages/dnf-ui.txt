@@ -32,3 +32,5 @@ https://media-zh.codeweavers.com/pub/crossover/cxlinux/demo/crossover-26.2.0-1.r
 
 # gaming
 steam
+# mouse settings (LEDs, DPI, buttons), used for the Logitech G502
+piper
