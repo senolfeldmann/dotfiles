@@ -55,4 +55,9 @@ if sudo mokutil --test-key /var/lib/dkms/mok.pub | grep -q 'is not enrolled'; th
   echo "Secure Boot: run 'sudo mokutil --import /var/lib/dkms/mok.pub', reboot and enroll the key."
 fi
 
+# Reminder to retire this tweak, see the header.
+if printf '%s\n' 7.5 "$(uname -r)" | sort -VC; then
+  echo "NOTE: kernel $(uname -r) can reset the Bluetooth controller itself. If 'journalctl -u mt7927-bt-reset' shows no resets since the upgrade, remove this tweak."
+fi
+
 echo "Done."
