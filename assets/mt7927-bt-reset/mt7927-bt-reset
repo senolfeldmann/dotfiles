@@ -1,0 +1,28 @@
+#!/bin/bash
+# Runs at boot (mt7927-bt-reset.service): if the Bluetooth controller does not
+# come up on its own, pull its reset line. Setup takes about 20 seconds on a
+# cold chip, so 30 seconds without a controller means it is stuck.
+
+controller_up() {
+  local _
+  for _ in {1..30}; do
+    timeout 3 btmgmt info </dev/null 2>/dev/null | grep -q 'Index list with [1-9]' && return 0
+    sleep 1
+  done
+  return 1
+}
+
+for attempt in 1 2 3; do
+  if controller_up; then
+    echo "Bluetooth controller is up"
+    exit 0
+  fi
+  echo "No Bluetooth controller, reset $attempt"
+  # Loading the module is the reset, so it must not be loaded already.
+  modprobe -r mt7927_bt_reset
+  modprobe mt7927_bt_reset || exit 1
+done
+
+controller_up && exit 0
+echo "Bluetooth controller still missing after 3 resets"
+exit 1

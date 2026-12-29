@@ -1,0 +1,1 @@
+obj-m := mt7927_bt_reset.o

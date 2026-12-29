@@ -1,0 +1,12 @@
+[Unit]
+Description=Reset the MT7927 Bluetooth controller if it is stuck
+# dkms.service may still have to build the module for a new kernel
+After=dkms.service
+
+[Service]
+# Not oneshot: boot must not wait for Bluetooth
+Type=exec
+ExecStart=/usr/local/sbin/mt7927-bt-reset
+
+[Install]
+WantedBy=multi-user.target
